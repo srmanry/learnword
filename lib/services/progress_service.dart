@@ -72,12 +72,13 @@ class ProgressService {
       await _prefs.setInt('streak', 1);
     }
     await _prefs.setString('last_study_date', today);
+
+    // Track study date for heatmap
+    final dates = studyDates..add(today);
+    await _prefs.setStringList('study_dates', dates.toList());
   }
 
   // ━━━ Lesson Progress ━━━
-  // Each category is split into lessons of ~6 words
-  // Track which lessons are completed per category
-
   Set<String> get completedLessons {
     final list = _prefs.getStringList('completed_lessons');
     return list?.toSet() ?? {};
@@ -96,8 +97,6 @@ class ProgressService {
   }
 
   // ━━━ Word Mastery (spaced repetition data) ━━━
-  // Stores per-word correctness to bring weak words back in review
-
   Map<String, int> get wordScores {
     final data = _prefs.getString('word_scores');
     if (data == null) return {};
@@ -108,7 +107,8 @@ class ProgressService {
   Future<void> recordWordResult(String word, bool correct) async {
     final scores = wordScores;
     final current = scores[word] ?? 0;
-    scores[word] = correct ? (current + 1).clamp(0, 5) : (current - 1).clamp(0, 5);
+    scores[word] =
+        correct ? (current + 1).clamp(0, 5) : (current - 1).clamp(0, 5);
     await _prefs.setString('word_scores', jsonEncode(scores));
   }
 
@@ -122,8 +122,124 @@ class ProgressService {
         .toList();
   }
 
+  List<String> get strongWords {
+    final scores = wordScores;
+    return scores.entries
+        .where((e) => e.value >= 4)
+        .map((e) => e.key)
+        .toList();
+  }
+
   // ━━━ Stats ━━━
   int get totalLessonsCompleted => completedLessons.length;
   int get totalWordsLearned =>
       wordScores.entries.where((e) => e.value >= 3).length;
+
+  // ━━━ Coins ━━━
+  int get coins => _prefs.getInt('coins') ?? 0;
+
+  Future<void> addCoins(int amount) async {
+    await _prefs.setInt('coins', coins + amount);
+  }
+
+  // ━━━ Daily Goal ━━━
+  int get dailyGoal => _prefs.getInt('daily_goal') ?? 10;
+
+  Future<void> setDailyGoal(int goal) async {
+    await _prefs.setInt('daily_goal', goal);
+  }
+
+  // ━━━ Today Words Learned ━━━
+  String get _todayKey =>
+      'today_words_${DateTime.now().toIso8601String().substring(0, 10)}';
+
+  int get todayWordsLearned => _prefs.getInt(_todayKey) ?? 0;
+
+  Future<void> incrementTodayWords() async {
+    await _prefs.setInt(_todayKey, todayWordsLearned + 1);
+  }
+
+  // ━━━ Favorite Words ━━━
+  Set<String> get favoriteWords {
+    final list = _prefs.getStringList('favorite_words');
+    return list?.toSet() ?? {};
+  }
+
+  bool isFavorite(String wordId) => favoriteWords.contains(wordId);
+
+  Future<void> toggleFavorite(String wordId) async {
+    final set = favoriteWords;
+    if (set.contains(wordId)) {
+      set.remove(wordId);
+    } else {
+      set.add(wordId);
+    }
+    await _prefs.setStringList('favorite_words', set.toList());
+  }
+
+  // ━━━ Achievements ━━━
+  Set<String> get unlockedAchievements {
+    final list = _prefs.getStringList('unlocked_achievements');
+    return list?.toSet() ?? {};
+  }
+
+  Future<void> unlockAchievement(String id) async {
+    final set = unlockedAchievements..add(id);
+    await _prefs.setStringList('unlocked_achievements', set.toList());
+  }
+
+  // ━━━ Settings ━━━
+  bool get isDarkMode => _prefs.getBool('dark_mode') ?? false;
+
+  Future<void> setDarkMode(bool value) async {
+    await _prefs.setBool('dark_mode', value);
+  }
+
+  double get fontSize => _prefs.getDouble('font_size') ?? 1.0;
+
+  Future<void> setFontSize(double size) async {
+    await _prefs.setDouble('font_size', size);
+  }
+
+  bool get soundEnabled => _prefs.getBool('sound_enabled') ?? true;
+
+  Future<void> setSoundEnabled(bool value) async {
+    await _prefs.setBool('sound_enabled', value);
+  }
+
+  // ━━━ User Name ━━━
+  String get userName => _prefs.getString('user_name') ?? '';
+
+  Future<void> setUserName(String name) async {
+    await _prefs.setString('user_name', name);
+  }
+
+  // ━━━ Review Queue ━━━
+  List<String> get reviewQueue {
+    return _prefs.getStringList('review_queue') ?? [];
+  }
+
+  Future<void> addToReviewQueue(String wordId) async {
+    final queue = reviewQueue;
+    if (!queue.contains(wordId)) {
+      queue.add(wordId);
+      await _prefs.setStringList('review_queue', queue);
+    }
+  }
+
+  Future<void> removeFromReviewQueue(String wordId) async {
+    final queue = reviewQueue..remove(wordId);
+    await _prefs.setStringList('review_queue', queue);
+  }
+
+  // ━━━ Study Dates (for heatmap) ━━━
+  Set<String> get studyDates {
+    final list = _prefs.getStringList('study_dates');
+    return list?.toSet() ?? {};
+  }
+
+  // ━━━ Reset ━━━
+  Future<void> resetProgress() async {
+    await _prefs.clear();
+  }
 }

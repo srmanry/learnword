@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'home_screen.dart';
-import 'word_list_screen.dart';
-import 'profile_screen.dart';
+import 'home/home_screen.dart';
+import 'categories/category_list_screen.dart';
+import 'games/games_screen.dart';
+import 'review/review_screen.dart';
+import 'profile/profile_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -15,7 +17,9 @@ class _MainShellState extends State<MainShell> {
 
   final _pages = const [
     HomeScreen(),
-    WordListScreen(),
+    CategoryListScreen(),
+    GamesScreen(),
+    ReviewScreen(),
     ProfileScreen(),
   ];
 
@@ -33,17 +37,27 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
-            label: 'শিখুন',
+            label: 'হোম',
           ),
           NavigationDestination(
-            icon: Icon(Icons.list_alt_outlined),
-            selectedIcon: Icon(Icons.list_alt),
-            label: 'শব্দ তালিকা',
+            icon: Icon(Icons.category_outlined),
+            selectedIcon: Icon(Icons.category),
+            label: 'ক্যাটাগরি',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.sports_esports_outlined),
+            selectedIcon: Icon(Icons.sports_esports),
+            label: 'গেম',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.refresh_outlined),
+            selectedIcon: Icon(Icons.refresh),
+            label: 'রিভিউ',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
-            label: 'অগ্রগতি',
+            label: 'প্রোফাইল',
           ),
         ],
       ),
